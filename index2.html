@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo privado de discursos públicos</title>
+<style>
+  :root{
+    --bg:#f8fafc; --panel:#ffffff; --ink:#111827; --muted:#4b5563;
+    --accent:#1d4ed8; --accent-soft:#eff6ff; --line:#e5e7eb;
+    --ok:#15803d; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Segoe UI",Calibri,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    font-size:16px;
+  }
+  button,input{font:inherit}
+
+  /* ---------- LOGIN ---------- */
+  #loginScreen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    background:
+      radial-gradient(circle at 20% 10%, #dbeafe 0, transparent 40%),
+      radial-gradient(circle at 90% 90%, #ede9fe 0, transparent 40%),
+      var(--bg);
+  }
+  .login-card{
+    width:100%; max-width:420px; background:var(--panel);
+    border:1px solid var(--line); border-radius:18px;
+    padding:30px 26px; box-shadow:0 18px 45px rgba(15,23,42,.12);
+  }
+  .login-card h1{margin:0 0 6px; font-size:1.35rem; color:#1e3a8a}
+  .login-card p{margin:0 0 20px; color:var(--muted); font-size:.92rem}
+  .field{display:flex; flex-direction:column; gap:7px; margin-bottom:14px}
+  .field label{font-size:.82rem; font-weight:700; color:#374151}
+  .field input{
+    border:1px solid #cbd5e1; border-radius:10px; padding:11px 12px;
+    outline:none; background:#fff; color:var(--ink);
+  }
+  .field input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .btn{
+    border:0; border-radius:10px; padding:11px 16px; cursor:pointer;
+    font-weight:700; transition:transform .08s ease, opacity .2s ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--accent); color:#fff; width:100%}
+  .btn-primary:hover{opacity:.92}
+  .login-error{
+    display:none; margin-top:10px; padding:9px 11px; border-radius:9px;
+    background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;
+    font-size:.86rem;
+  }
+  .hint{
+    margin-top:16px; padding:10px 12px; border-radius:10px;
+    background:var(--accent-soft); border:1px solid #bfdbfe;
+    color:#1e40af; font-size:.8rem;
+  }
+  .hint code{background:#dbeafe; padding:1px 5px; border-radius:4px; font-weight:700}
+
+  /* ---------- CATALOG ---------- */
+  #catalogScreen{display:none; max-width:1100px; margin:0 auto; padding:18px 14px 60px}
+  .topbar{
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+    justify-content:space-between; margin-bottom:18px;
+  }
+  .brand h2{margin:0; font-size:1.2rem; color:#1e3a8a}
+  .brand span{font-size:.8rem; color:var(--muted)}
+  .search-wrap{flex:1 1 260px; min-width:220px}
+  .search-wrap input{
+    width:100%; border:1px solid #cbd5e1; border-radius:999px;
+    padding:11px 16px; background:#fff; outline:none;
+  }
+  .search-wrap input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+  .btn-ghost{
+    background:#fff; border:1px solid #cbd5e1; color:#334155;
+    padding:9px 13px; border-radius:999px; font-size:.85rem;
+  }
+  .btn-ghost:hover{background:#f1f5f9}
+
+  .catalog-meta{
+    display:flex; flex-wrap:wrap; gap:8px 18px;
+    margin-bottom:14px; color:var(--muted); font-size:.84rem;
+  }
+  .catalog-list{
+    display:grid; gap:9px;
+    grid-template-columns:repeat(auto-fill, minmax(290px,1fr));
+  }
+  .speech-item{
+    display:flex; align-items:center; gap:10px;
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:13px 14px; cursor:pointer;
+    text-align:left; width:100%; color:var(--ink);
+    transition:border-color .15s ease, box-shadow .15s ease, transform .08s ease;
+  }
+  .speech-item:hover{
+    border-color:#93c5fd; box-shadow:0 8px 22px rgba(30,64,175,.10);
+  }
+  .speech-item:active{transform:scale(.99)}
+  .num{
+    flex:0 0 auto; min-width:46px; text-align:center;
+    font-weight:800; font-size:.85rem; color:#1d4ed8;
+    background:var(--accent-soft); border-radius:8px; padding:6px 7px;
+  }
+  .speech-title{
+    font-size:.93rem; line-height:1.35; color:#111827;
+    overflow:hidden; display:-webkit-box;
+    -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  }
+  .empty-state{
+    grid-column:1/-1; text-align:center; padding:35px 16px;
+    border:1px dashed #cbd5e1; border-radius:14px;
+    color:var(--muted); background:#fff;
+  }
+
+  /* ---------- SPEECH VIEW ---------- */
+  #speechScreen{display:none; max-width:1100px; margin:0 auto; padding:16px 12px 70px}
+  .speech-topbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    margin-bottom:16px;
+  }
+  .speech-topbar h1{
+    font-size:1.1rem; margin:0; color:#1e3a8a;
+    flex:1 1 260px;
+  }
+  .speech-body{
+    background:#fff; border:1px solid var(--line);
+    border-radius:16px; padding:18px 16px 26px;
+    box-shadow:0 10px 28px rgba(15,23,42,.06);
+  }
+  .discurso{
+    font-size:15.8px; line-height:1.62; color:#111827;
+  }
+  .discurso table{
+    width:100%; border-collapse:collapse; margin-bottom:14px;
+    page-break-inside:auto;
+  }
+  .discurso tr{page-break-inside:avoid}
+  .discurso .banner{
+    background:#edf2f7; color:#1a365d; font-weight:bold;
+    font-size:13.5px; padding:8px 10px;
+    border-left:4px solid #63b3ed; border-bottom:1px solid #cbd5e0;
+  }
+  .discurso .banner-time{
+    float:right; font-size:11px; font-weight:normal; color:#4a5568;
+  }
+  .discurso td.gps{
+    width:18%; vertical-align:top; background:#f5f7fa;
+    color:#64748b; font-size:11px; padding:8px 7px;
+    border:1px solid #e2e8f0; border-right:1.5px solid #cbd5e0;
+    line-height:1.35;
+  }
+  .discurso td.gps strong{color:#475569}
+  .discurso td.script{
+    width:82%; vertical-align:top; background:#fff;
+    color:#111827; font-size:15.2px; padding:11px 14px;
+    border:1px solid #e2e8f0; line-height:1.6;
+  }
+  .discurso .tag{
+    display:inline-block; padding:1px 6px; border-radius:4px;
+    font-size:11px; font-weight:bold; margin-right:5px;
+  }
+  .discurso .t-talk{background:#e0f2fe; color:#0369a1}
+  .discurso .t-read{background:#dcfce7; color:#15803d}
+  .discurso .t-img{background:#fef3c7; color:#b45309}
+  .discurso .t-bridge{background:#f3e8ff; color:#6b21a8}
+  .discurso .t-apply{background:#ffe4e6; color:#9f1239}
+  .discurso .t-illus{background:#ffedd5; color:#c2410c}
+  .discurso .ref{color:#94a3b8; font-size:12.5px; font-style:italic}
+  .discurso mark.kw{
+    background:#fef9c3; color:#1e293b; padding:0 4px;
+    border-radius:3px; font-weight:600;
+  }
+  .discurso .blue{color:#1d4ed8; font-weight:700}
+  .discurso .green{color:#15803d; font-weight:700}
+  .discurso .red{color:#b91c1c; font-weight:700}
+  .discurso p{margin:6px 0}
+  .discurso td.script > p + p{
+    border-top:1px solid #eef2f7; padding-top:8px; margin-top:9px;
+  }
+  .discurso .closing-summary{
+    background:#f0fdf4; border-left:4px solid #4ade80;
+    padding:7px 11px; margin-top:9px; border-radius:0 4px 4px 0;
+  }
+  .discurso .closing-summary strong{color:#166534}
+
+  .placeholder-note{
+    padding:22px; border:1px dashed #cbd5e1; border-radius:14px;
+    background:#f8fafc; color:#475569; font-size:.95rem;
+    text-align:center;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:760px){
+    .discurso td.gps, .discurso td.script{
+      display:block; width:100%;
+    }
+    .discurso td.gps{
+      border-right:1px solid #e2e8f0;
+      border-bottom:0; margin-bottom:-1px;
+    }
+    .discurso td.script{font-size:15.4px}
+    .speech-body{padding:14px 11px 22px}
+    .catalog-list{grid-template-columns:1fr}
+  }
+
+  /* ---------- PRINT / PDF ---------- */
+  @media print{
+    body{background:#fff}
+    .topbar, .speech-topbar, .toolbar, .search-wrap,
+    #loginScreen, .catalog-meta{display:none !important}
+    #catalogScreen{display:none !important}
+    #speechScreen{display:block !important; max-width:100%; padding:0}
+    .speech-body{
+      border:0; box-shadow:none; border-radius:0; padding:0;
+    }
+    .discurso{font-size:10.6pt}
+    .discurso td.script{font-size:10.5pt}
+    .discurso td.gps{font-size:8pt}
+    .discurso .banner{font-size:10pt}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>Catálogo privado de discursos</h1>
+    <p>Introduce la contraseña para acceder al índice de discursos públicos.</p>
+
+    <div class="field">
+      <label for="passwordInput">Contraseña</label>
+      <input id="passwordInput" type="password" autocomplete="current-password"
+             placeholder="Escribe la contraseña">
+    </div>
+
+    <button class="btn btn-primary" id="loginBtn">Entrar</button>
+    <div class="login-error" id="loginError">Contraseña incorrecta. Inténtalo de nuevo.</div>
+
+    <div class="hint">
+      <strong>Nota de seguridad:</strong> esta protección es solo una barrera
+      básica del lado del navegador. La contraseña por defecto es
+      <code>catalogo2025</code> y puedes cambiarla en el código.
+    </div>
+  </div>
+</div>
+
+<!-- ================= CATALOG ================= -->
+<div id="catalogScreen">
+  <div class="topbar">
+    <div class="brand">
+      <h2>Discursos públicos</h2>
+      <span>Catálogo personal · uso interno</span>
+    </div>
+
+    <div class="search-wrap">
+      <input id="searchInput" type="search"
+             placeholder="Buscar por número o título...">
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-ghost" id="logoutBtn">Salir</button>
+    </div>
+  </div>
+
+  <div class="catalog-meta">
+    <span id="countLabel">Cargando...</span>
+    <span>Haz clic en un discurso para abrirlo.</span>
+  </div>
+
+  <div class="catalog-list" id="catalogList"></div>
+</div>
+
+<!-- ================= SPEECH VIEW ================= -->
+<div id="speechScreen">
+  <div class="speech-topbar">
+    <button class="btn-ghost" id="backBtn">← Volver al índice</button>
+    <h1 id="speechTitle"></h1>
+    <button class="btn-ghost" id="printBtn">Imprimir / PDF</button>
+  </div>
+
+  <div class="speech-body">
+    <div class="discurso" id="speechContent"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. CONFIGURACIÓN BÁSICA
+   ========================================================= */
+const CONFIG = {
+  password: "catalogo2025",          // ← Cambia aquí la contraseña
+  storageKey: "catalogo_discursos_ok"
+};
+
+/* =========================================================
+   2. TÍTULOS DE LOS DISCURSOS
+   ========================================================= */
+const titles = [
+  "¿Conoce bien a Dios?",
+  "¿Sobreviviremos a los últimos días?",
+  "Avancemos con la organización unida de Jehová",
+  "El mundo que nos rodea prueba que Dios existe",
+  "Ayuda práctica para las familias",
+  "Qué aprendemos del diluvio universal",
+  "Imitemos al “Padre de tiernas misericordias”",
+  "Vivamos para hacer la voluntad de Dios, no la nuestra",
+  "Escuchemos y pongamos en práctica la Palabra de Dios",
+  "Seamos honrados en todo",
+  "Imitemos a Jesús, y no seamos parte del mundo",
+  "A Dios le importa cómo vemos la autoridad",
+  "Cómo ve Dios el sexo y el matrimonio",
+  "Un pueblo limpio da gloria a Jehová",
+  "“Hagamos el bien a todos”",
+  "Fortalezcamos nuestra amistad con Dios",
+  "Demos gloria a Dios con todo lo que tenemos",
+  "Haga de Jehová su “fortaleza”",
+  "Cómo puede usted conocer su futuro",
+  "¿Ha llegado el tiempo para que Dios gobierne el mundo?",
+  "Valoremos nuestro lugar en el Reino de Dios",
+  "¿Aprovecha usted todas las ayudas espirituales que Jehová nos da?",
+  "La vida tiene propósito",
+  "¿Ha encontrado usted “una perla muy valiosa”?",
+  "Luchemos contra el espíritu del mundo",
+  "¿Le importamos a Dios?",
+  "Cómo iniciar bien el matrimonio",
+  "Muestre respeto y amor en su matrimonio",
+  "Las responsabilidades y las recompensas que tienen los padres",
+  "Cómo mejorar la comunicación en la familia",
+  "¿Estamos al tanto de nuestras necesidades espirituales?",
+  "Cómo enfrentarse a las inquietudes de la vida",
+  "¿Habrá algún día justicia para todos?",
+  "¿Tendrá usted la marca para sobrevivir?",
+  "¿Se puede vivir para siempre? ¿Lo logrará usted?",
+  "¿Es esta vida todo lo que podemos esperar?",
+  "¿Por qué andar en el camino de Dios?",
+  "¿Cómo puede usted sobrevivir al fin del mundo?",
+  "¿En qué sentido es Jesucristo el vencedor del mundo?",
+  "¿Qué sucederá en el futuro cercano?",
+  "“Estense quietos y vean cómo los salva Jehová”",
+  "¿Puede el amor vencer al odio?",
+  "Lo que Dios espera de nosotros siempre nos beneficia",
+  "¿Cómo le benefician a usted las enseñanzas de Jesús?",
+  "Sigamos el camino que lleva a la vida",
+  "Mantengamos nuestra confianza fuerte hasta el fin",
+  "(No está disponible)",
+  "Cómo ser leales ante las pruebas",
+  "¿Viviremos algún día en una Tierra limpia?",
+  "Cómo tomar buenas decisiones",
+  "¿Está la verdad transformando su vida?",
+  "¿Quién es su Dios?",
+  "¿Piensa usted igual que Dios?",
+  "Tenga fe en Dios y sus promesas",
+  "¿Cómo puede ganarse una buena reputación ante Dios?",
+  "¿En qué líder podemos confiar?",
+  "Aguantemos la persecución",
+  "¿Quiénes son los verdaderos discípulos de Cristo?",
+  "Se siega lo que se siembra",
+  "¿Cuál es su propósito en la vida?",
+  "¿En las promesas de quién confía usted?",
+  "¿Dónde encontrará una esperanza segura?",
+  "¿Tiene usted espíritu evangelizador?",
+  "¿Amamos los placeres en vez de a Dios?",
+  "¿Cómo podemos ser pacíficos en un mundo violento?",
+  "¿Será usted un buen trabajador en la cosecha?",
+  "Medite en la Palabra de Jehová y en su creación",
+  "“Sigan […] perdonándose con generosidad”",
+  "¿Por qué es importante mostrar amor desinteresado?",
+  "¿Por qué se merece Dios toda nuestra confianza?",
+  "Ahora es el momento de estar despiertos",
+  "El amor identifica a la religión verdadera",
+  "Consigamos que nuestro corazón sea sabio",
+  "Jehová está pendiente de nosotros",
+  "Demuestre que apoya el gobierno de Dios",
+  "¿Pueden los principios bíblicos ayudarnos a afrontar los problemas de nuestro tiempo?",
+  "“Sean siempre hospitalarios”",
+  "Sirva a Jehová con alegría",
+  "¿A quién prefiere como amigo?",
+  "¿Confía usted en la ciencia o en la Biblia?",
+  "¿Quiénes están preparados para hacer discípulos?",
+  "(No está disponible)",
+  "El tiempo de juicio para la religión",
+  "¿Escapará usted de lo que le espera a este mundo?",
+  "Buenas nuevas en un mundo violento",
+  "Cómo lograr que Dios escuche nuestras oraciones",
+  "¿Qué relación tiene usted con Dios?",
+  "Por qué vivir de acuerdo con las normas de la Biblia",
+  "¡Venga a beber el agua de la verdad!",
+  "Esfuércese por conseguir la vida que realmente es vida",
+  "La presencia y la gobernación del Mesías",
+  "El papel de la religión en los asuntos del mundo",
+  "¿Cuándo se acabarán los desastres naturales?",
+  "La religión verdadera satisface las necesidades de la sociedad humana",
+  "¡No caiga en la trampa del ocultismo!",
+  "¿Cuál es el futuro de la religión?",
+  "Permanezcamos sin culpa en medio de una generación torcida",
+  "“La escena de este mundo está cambiando”",
+  "Por qué se puede confiar en la Biblia",
+  "Haga amistades que duren para siempre",
+  "Jehová, el “Gran Creador”",
+  "Prestémosle atención a “la palabra profética”",
+  "Usted puede experimentar gozo al servir a Dios",
+  "Padres, ¿están construyendo con materiales resistentes al fuego?",
+  "Cómo obtener consuelo en toda tribulación",
+  "Dios dará su merecido a los que arruinan la tierra",
+  "Eduquemos nuestra conciencia, y nos irá bien",
+  "Mire al futuro sin miedo",
+  "El Reino de Dios está cerca",
+  "La familia feliz es la que pone a Dios en primer lugar",
+  "La humanidad recuperará la salud por completo",
+  "Cómo mostrar amor en un mundo desaforado",
+  "Joven, ¿cómo puedes ser feliz y tener éxito?",
+  "Aprecie las maravillas de la creación de Dios",
+  "Cómo protegernos de las trampas de Satanás",
+  "Sea sabio al elegir sus compañías",
+  "Cómo vencer el mal con el bien",
+  "Veamos a los jóvenes como los ve Jehová",
+  "Por qué es provechoso que los cristianos se mantengan separados del mundo",
+  "Razones para someterse hoy al gobierno de Dios",
+  "Una hermandad mundial sobrevivirá a la mayor calamidad de la historia",
+  "¿De qué fuente vendrá la paz mundial?",
+  "Por qué deben ser diferentes los cristianos",
+  "Razones para confiar en el origen divino de la Biblia",
+  "Por qué necesita la humanidad un rescate",
+  "¿Quién puede ser salvo?",
+  "¿Qué nos sucede cuando morimos?",
+  "¿Es el infierno realmente un lugar de tormento?",
+  "¿Enseña la Biblia que Dios es una trinidad?",
+  "La Tierra existirá para siempre",
+  "¿De verdad existe el Diablo?",
+  "La resurrección: una victoria sobre la muerte",
+  "¿Importa lo que creemos sobre el origen de los seres humanos?",
+  "¿Deben guardar los cristianos un día de descanso?",
+  "La santidad de la vida y la sangre",
+  "¿Aprueba Dios las imágenes en la adoración?",
+  "¿De verdad tuvieron lugar los milagros de la Biblia?",
+  "Vivamos con buen juicio en un mundo perverso",
+  "Sabiduría piadosa en un mundo de orientación científica",
+  "¿Quién es Jesucristo en realidad?",
+  "¿Cuándo dejará de gemir la creación humana?",
+  "Por qué refugiarse en Jehová",
+  "Confiemos en el Dios de todo consuelo",
+  "Una congregación leal bajo la dirección de Cristo",
+  "¿Quién es como Jehová nuestro Dios?",
+  "Utilice la educación para alabar a Jehová",
+  "Confíe en el poder salvador de Jehová",
+  "¿Ve usted la vida como la ve Dios?",
+  "¿Anda usted con Dios?",
+  "¿Está este mundo condenado a la destrucción?",
+  "Jehová es “una altura segura” para su pueblo",
+  "¿Cuándo y por qué vendrá el verdadero Armagedón?",
+  "Estemos muy pendientes del “impresionante día de Jehová”",
+  "El gobierno del hombre, pesado en la balanza",
+  "¿Ha llegado la hora del juicio de Babilonia?",
+  "¿Es el Día del Juicio un tiempo de temor, o de esperanza?",
+  "Cómo adornan los cristianos la enseñanza divina",
+  "Seamos valerosos y confiemos en Jehová",
+  "Cómo encontrar seguridad en un mundo peligroso",
+  "Protejamos nuestra identidad cristiana",
+  "¿Por qué sufrió y murió Jesús?",
+  "Liberados de un mundo de oscuridad",
+  "¿Por qué temer al Dios verdadero?",
+  "¿Sigue Dios ejerciendo la soberanía sobre la Tierra?",
+  "¿A qué valores concedemos más importancia?",
+  "Afrontemos el futuro con fe y valor",
+  "Actuemos con sabiduría en este mundo insensato",
+  "Cómo sentirse seguro en este mundo turbulento",
+  "¿Por qué debemos guiarnos por la Biblia?",
+  "¿Quién es el único que puede gobernar bien a la humanidad?",
+  "Usted puede disfrutar de la vida en paz ahora y para siempre",
+  "¿Qué posición tenemos ante Dios?",
+  "¿Le importa a Dios qué religión tengamos?",
+  "¿Quién será digno de entrar en el nuevo mundo de Dios?",
+  "¿Qué pruebas demuestran la autenticidad de la Biblia?",
+  "¿Cuándo tendremos verdadera paz y seguridad?",
+  "¿A quién podemos acudir en tiempos de angustia?",
+  "Andemos en el camino de la integridad",
+  "Rechace las fantasías mundanales; busque las realidades del Reino",
+  "¿Por qué debe ser real para nosotros la esperanza de la resurrección?",
+  "¿Faltará menos de lo que usted cree?",
+  "¿Qué está haciendo por nosotros el Reino de Dios?",
+  "Alejemos la mirada de lo que es inútil",
+  "¿Es la muerte el final de todo?",
+  "¿Influye la verdad en su vida?",
+  "Unidos al feliz pueblo de Dios",
+  "¿Cómo es posible que un Dios de amor permita la maldad?",
+  "¿Ha puesto usted su confianza en Jehová?",
+  "Andar con Dios nos beneficia ahora y para siempre",
+  "Una familia unida y feliz para siempre",
+  "Cómo vencen al mundo la fe y el amor",
+  "¿Anda usted por el camino que lleva a la vida eterna?",
+  "Pronto se nos librará de la angustia mundial",
+  "Cómo nos beneficia la sabiduría divina"
+];
+
+/* =========================================================
+   3. CONTENIDO DE LOS DISCURSOS
+   ========================================================= */
+const speeches = {
+
+  "75": `
+<!-- ======== CONTENIDO DEL DISCURSO #75 ======== -->
+<div class="top-header" style="background:#F0F6FC;border-left:5px solid #3B6EA5;padding:6px 10px;margin-bottom:6px;">
+  <h1 style="margin:0;font-size:14pt;color:#1B365D;">Núm. 75 · “Demuestre que apoya el gobierno de Dios”</h1>
+  <p style="margin:2px 0 0 0;font-size:8.8pt;color:#4A5568;">Discurso público · 30 minutos · Ritmo pausado y animado</p>
+</div>
+
+<div class="legend" style="font-size:8pt;color:#4A5568;background:#FAFAFC;border:1px solid #E2E8F0;padding:4px 7px;margin-bottom:8px;">
+  <strong>Guía visual tenue:</strong>
+  <span class="tag t-talk">HABLAR</span> fluido |
+  <span class="tag t-illus">ILUSTRAR</span> ejemplo conectado |
+  <span class="tag t-read">LEER</span> Biblia en voz alta |
+  <span class="tag t-img">IMAGEN</span> mostrar y explicar |
+  <span class="tag t-bridge">PUENTE</span> transición natural |
+  <span class="tag t-apply">APLICAR</span> a nosotros hoy
+</div>
+
+<!-- SECCIÓN 1 -->
+<table>
+  <tr>
+    <td colspan="2" class="banner">1. JEHOVÁ GOBIERNA CON AMOR <span class="banner-time">⏱️ 4 min</span></td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>INTRODUCCIÓN</strong><br>0:00 – 1:30<br><br>
+      <em>Hablar despacio, mirando al auditorio. Hacer una pausa breve después de cada pregunta.</em>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Piense por un momento en lo que ha hecho desde que se levantó hoy. Quizás se levantó cuando sonó el despertador, preparó el desayuno, salió para cumplir con sus responsabilidades y tomó varias decisiones a lo largo del día.</p>
+      <p>En muchas de esas actividades, de una forma u otra, seguimos alguna dirección: la de un horario, una responsabilidad o una persona.</p>
+      <p>Ahora bien, eso nos lleva a una pregunta importante: <strong class="blue">si todos necesitamos dirección, ¿quién debería dirigir nuestra vida?</strong></p>
+      <p>Hace miles de años, dos personas que vivían en un jardín tuvieron que responder esa misma pregunta. Y hoy, usted y yo también tenemos que responderla.</p>
+      <p>Para encontrar la respuesta, veremos cuatro puntos: primero, por qué Jehová tiene derecho a gobernar; segundo, quién cuestionó ese derecho; tercero, por qué Jehová ha permitido que pase tiempo; y cuarto, cómo podemos demostrar que queremos que él nos gobierne.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>DERECHO A GOBERNAR</strong><br>
+      <span class="ref">Ap 4:11; Sl 145:13</span><br><br>
+      <em>Dar la idea sin leer los versículos.</em>
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> Empecemos por el primero: <strong>¿por qué Jehová tiene derecho a gobernar?</strong></p>
+      <p><span class="tag t-talk">HABLAR</span> La respuesta es muy clara: porque él <mark class="kw">creó todas las cosas</mark>.</p>
+      <p>Por lo tanto, él merece la gloria y el honor, porque todo lo que existe llegó a existir gracias a él <span class="ref">(Ap 4:11)</span>.</p>
+      <p><strong class="blue">Nadie le concedió su autoridad; por eso, nadie puede quitársela.</strong> Jehová es el Creador y su derecho a gobernar no depende de la aprobación de nadie.</p>
+      <p>Además, su <mark class="kw">reinado es eterno</mark>. Él siempre ha sido el Soberano y su gobierno no tendrá fin <span class="ref">(Sl 145:13)</span>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>CÓMO GOBIERNA</strong><br>
+      <span class="ref">2 Co 3:17; Éx 34:6</span><br>
+      Ejemplo de Rut<br><br>
+      <span class="tag t-apply">APLICAR</span> a quienes se sienten invisibles.
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Ahora bien, saber que Jehová tiene derecho a gobernar nos lleva a otra pregunta: <strong>¿cómo utiliza él su autoridad?</strong></p>
+      <p>La Biblia muestra que donde está el espíritu de Jehová hay <mark class="kw">libertad</mark> <span class="ref">(2 Co 3:17)</span>. Así que Jehová no gobierna de manera opresiva ni egoísta.</p>
+      <p>Al contrario, es <mark class="kw">misericordioso, compasivo y abundante en amor leal</mark> <span class="ref">(Éx 34:6)</span>. Y ese interés no se limita a la humanidad en general; Jehová se fija en las personas.</p>
+      <p><span class="tag t-illus">EJEMPLO BÍBLICO</span> Pensemos en Rut. Era una mujer extranjera y viuda, pero Jehová no la pasó por alto. Vio su lealtad, la cuidó y le concedió un lugar especial en el desarrollo de su propósito <span class="ref">(Rut 2:12; 4:13-17)</span>.</p>
+      <p><span class="tag t-apply">APLICAR</span> Quizás alguien aquí, especialmente si es joven o está empezando a conocer la Biblia, a veces se sienta poco importante o ignorado. Pero el ejemplo de Rut nos recuerda que <span class="green">Jehová sí se fija en cada persona que lo busca con sinceridad</span>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>EL EJEMPLO DEL EDÉN</strong><br>
+      <span class="ref">Gé 2:8, 9, 15-17</span><br><br>
+      <em>Conectar el interés de Jehová por nosotros con la forma en que trató a la primera pareja.</em><br><br>
+      <strong>CIERRE-RESPUESTA 1</strong>
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> Y ese interés de Jehová por las personas no es algo nuevo. Lo demostró desde el principio, cuando creó a la primera pareja humana.</p>
+      <p><span class="tag t-talk">HABLAR</span> Pensemos en cómo trató a <strong>Adán y Eva</strong>. Jehová les preparó un jardín hermoso, con árboles agradables a la vista y buenos para comer.</p>
+      <p>Además, les dio <mark class="kw">mucha libertad</mark>. Solo les puso <mark class="kw">un límite</mark>: no comer del árbol del conocimiento de lo bueno y lo malo <span class="ref">(Gé 2:8, 9, 15-17)</span>.</p>
+      <p>Ese mandato no era una carga. Les daba la oportunidad de demostrar que confiaban en su Padre y reconocían su derecho a gobernarlos.</p>
+      <p><span class="tag t-illus">ILUSTRAR</span> Pensemos en un buen padre que deja que su hijo juegue por todo el patio, pero le pide que no salga a la calle porque pasan vehículos. ¿Le pone ese límite para quitarle la diversión? Claro que no. Lo hace porque lo ama y quiere protegerlo.</p>
+      <p>De manera parecida, Jehová puso aquel límite pensando en el bien de Adán y Eva. Su gobierno nunca ha sido una carga; siempre ha sido una protección.</p>
+      <div class="closing-summary">
+        <p><strong>Resumen conectado:</strong> Jehová tiene derecho a gobernar porque es el Creador de todo. Y, lo que es más importante para nosotros, ejerce su autoridad con amor, libertad y verdadero interés por nuestro bienestar.</p>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>PUENTE A SECCIÓN 2</strong><br>0:15<br><br>
+      Preparar la segunda parte.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">PUENTE</span> Pero si todo comenzó tan bien, en un paraíso y bajo el cuidado de un Gobernante tan amoroso, surge una pregunta: <strong>¿por qué hoy hay tanto sufrimiento?</strong></p>
+      <p>Para entenderlo, veamos quién puso en duda el derecho de Dios a gobernar y qué consecuencias tuvo aquella decisión.</p>
+    </td>
+  </tr>
+</table>
+
+<!-- SECCIÓN 2 -->
+<table>
+  <tr>
+    <td colspan="2" class="banner">2. SATANÁS CUESTIONÓ EL DERECHO DE DIOS A GOBERNAR <span class="banner-time">⏱️ 5 min</span></td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>LECTURA PRINCIPAL</strong><br>
+      📖 Génesis 3:1-5<br>1:15<br><br>
+      <em>Dar tiempo para encontrar el texto. Leer pausado y mantener la Biblia abierta.</em>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> En aquel jardín apareció una voz que sembró la duda. Abramos la Biblia en <strong>Génesis 3:1-5</strong> y fijémonos en cómo Satanás cuestionó a Jehová.</p>
+      <p><span class="tag t-read">LEER</span> <em>[Leer Génesis 3:1-5 despacio y con claridad.]</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>EXPLICAR EL DIÁLOGO</strong><br>1:20<br><br>
+      <em>Idea principal:</em> Satanás presentó a Jehová como un gobernante que no quería el bien de sus criaturas.
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Hagamos una pausa. ¿Se fijó en lo que estaba haciendo Satanás? No estaba negando que Jehová fuera el Creador. Lo que estaba atacando era <mark class="kw">la confianza en la manera de gobernar de Jehová</mark>.</p>
+      <p>Jehová había permitido que Adán y Eva comieran de todos los árboles del jardín, con una sola excepción. Pero Satanás torció esa instrucción y formuló su pregunta como si Dios les estuviera prohibiendo comer de todos los árboles.</p>
+      <p>Eva conocía el mandato y lo repitió. Sin embargo, Satanás fue más allá: contradijo lo que Jehová había dicho y dio a entender que Dios les estaba ocultando algo bueno.</p>
+      <p>En esencia, su mensaje era: «No tienen por qué confiar en Jehová. Pueden decidir por ustedes mismos lo que está bien y lo que está mal».</p>
+      <p>Así que Satanás no solo mintió; también <mark class="kw">calumnió a Jehová</mark>, presentándolo como alguien que no quería lo mejor para sus criaturas.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>REBELIÓN, ILUSTRACIÓN Y CONSECUENCIAS</strong><br>
+      <span class="ref">Ro 5:12; 8:22</span><br><br>
+      <em>Idea secundaria:</em> Adán y Eva rechazaron la dirección de Jehová.<br><br>
+      <span class="tag t-illus">ILUSTRAR</span> hija y extraño.<br><br>
+      <span class="tag t-apply">APLICAR</span> a jóvenes y personas nuevas.
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> ¿Y por qué fue tan grave aquella mentira? Porque puso a prueba algo muy importante: el amor y la confianza que Adán y Eva sentían por su Creador.</p>
+      <p><span class="tag t-illus">ILUSTRAR</span> Imaginemos a una hija que ha recibido cariño y protección de sus padres. Un extraño se acerca y le dice: «Tus padres no quieren que seas feliz; por eso te ponen límites».</p>
+      <p>Si la hija llega a creerle, podría empezar a desconfiar de quienes siempre la han cuidado. La comparación nos ayuda a entender lo grave que fue la acusación de Satanás: presentó como injusto al Padre que les había dado tantas cosas buenas.</p>
+      <p><span class="tag t-bridge">ENLACE</span> Lamentablemente, Adán y Eva escucharon a Satanás y desobedecieron a Jehová. En vez de confiar en su Gobernante, decidieron seguir un camino independiente.</p>
+      <p><span class="tag t-talk">HABLAR</span> ¿Cuál fue el resultado? Por medio de Adán entraron el <mark class="kw">pecado y la muerte</mark> en la humanidad, y toda la creación sigue sufriendo las consecuencias <span class="ref">(Ro 5:12; 8:22)</span>.</p>
+      <p>Por eso, no debemos pensar que Jehová es el causante del sufrimiento. El dolor y la muerte no son el resultado de una falla en su manera de gobernar, sino de la rebelión contra él y de la influencia de Satanás.</p>
+      <p><span class="tag t-apply">APLICAR</span> Hoy Satanás sigue difundiendo la misma idea: que obedecer a Jehová nos priva de algo bueno. ¿Cómo podemos protegernos? Cultivando amor y gratitud. Si pensamos con frecuencia en las cosas buenas que Jehová nos da y se lo agradecemos en oración, será más difícil que alguien nos convenza de que él no quiere nuestro bien.</p>
+      <div class="closing-summary">
+        <p><strong>Resumen conectado:</strong> Satanás cuestionó la manera de gobernar de Jehová y lo presentó como alguien que no quería el bien de sus criaturas. Adán y Eva le hicieron caso y rechazaron la dirección de Dios. Como resultado, el pecado y la muerte se extendieron a toda la humanidad.</p>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>PUENTE A SECCIÓN 3</strong><br>0:15<br><br>
+      Preparar la tercera parte.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">PUENTE</span> Si Jehová es todopoderoso y ama a sus criaturas, quizás nos preguntemos: <strong>¿por qué no puso fin a aquella rebelión de inmediato? ¿Por qué ha permitido que pase tanto tiempo?</strong></p>
+    </td>
+  </tr>
+</table>
+
+<!-- SECCIÓN 3 -->
+<table>
+  <tr>
+    <td colspan="2" class="banner">3. ¿POR QUÉ HA PERMITIDO JEHOVÁ QUE PASE TIEMPO PARA QUE SE RESUELVA EL ASUNTO? <span class="banner-time">⏱️ 4 min</span></td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>TIEMPO PARA DEMOSTRAR</strong><br>
+      <span class="ref">1 Jn 5:19</span><br><br>
+      <em>Ilustración del juez. Explicar que el asunto exige una respuesta completa, no solo una demostración de poder.</em>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Lo que Satanás puso en duda no se resuelve solo con fuerza, sino con <mark class="kw">tiempo</mark>. La Biblia explica que el mundo entero está bajo el poder del Maligno <span class="ref">(1 Jn 5:19)</span>. Si Jehová hubiera destruido a los rebeldes de inmediato, habría demostrado que tiene poder para hacerlo, pero todavía quedaría por contestar una pregunta: ¿quedaría claro para todos que su manera de gobernar es la mejor?</p>
+      <p><span class="tag t-illus">ILUSTRAR</span> <strong>Pensemos en un juez:</strong> si alguien presenta una acusación, un juez justo permite que se examinen las pruebas antes de dictar sentencia. No lo hace porque le falte autoridad, sino para que la decisión quede bien fundamentada y nadie pueda cuestionar que se hizo justicia. De manera parecida, Jehová ha permitido tiempo para que la acusación de Satanás quede resuelta de una vez por todas.</p>
+      <p><span class="tag t-bridge">ENLACE</span> Y ¿qué han demostrado estos años? Entre otras cosas, que los seres humanos no pueden gobernarse con éxito sin la guía de Dios.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>FRACASO HUMANO</strong><br>
+      <span class="ref">Jer 10:23</span><br><br>
+      <span class="tag t-apply">APLICAR</span> a jóvenes y adultos.
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> La Biblia dice que al hombre no le corresponde dirigir sus propios pasos <span class="ref">(Jer 10:23)</span>. No significa que no haya personas sinceras o con buenas intenciones. Significa que los seres humanos no fuimos creados para independizarnos de nuestro Creador.</p>
+      <p>La historia lo confirma. Se han probado distintas formas de gobierno, pero ninguna ha conseguido acabar con las guerras, la injusticia, la corrupción ni el sufrimiento.</p>
+      <p><span class="tag t-apply">APLICAR</span> Esto también nos enseña algo en nuestra vida diaria. Jóvenes y adultos podemos pensar que sabemos qué es lo mejor y que no necesitamos que nadie nos aconseje. Pero cuando tomamos decisiones importantes —sobre amistades, estudios, trabajo o familia—, ¿no es mucho más sabio buscar la guía de Jehová? La experiencia demuestra que <mark class="kw">él sabe mejor que nosotros qué camino nos conviene</mark>.</p>
+      <p><span class="tag t-bridge">ENLACE</span> Pero Jehová no solo ha permitido tiempo para que se vea el resultado de la independencia humana. También lo ha hecho por una razón que nos conmueve: su paciencia.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>PACIENCIA Y AYUDA</strong><br>
+      <span class="ref">2 Pe 3:9; Jn 4:23; 1 Co 10:13</span><br><br>
+      <strong>CIERRE-RESPUESTA 3</strong>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Jehová es <mark class="kw">paciente</mark>. No desea que nadie sea destruido, sino que todos lleguen al arrepentimiento <span class="ref">(2 Pe 3:9)</span>. Él sigue buscando a quienes desean adorarlo con espíritu y verdad <span class="ref">(Jn 4:23)</span>. Pensemos en esto: si Jehová hubiera acabado con este sistema hace mucho tiempo, quizás nosotros no habríamos tenido la oportunidad de conocerlo, acercarnos a él y aprender a servirle. <strong>Su paciencia también nos ha dado una oportunidad a nosotros.</strong></p>
+      <p>Y mientras llega el momento de acabar con el sufrimiento, Jehová no nos deja solos. Nos da fuerzas y asegura que no permitirá que seamos probados más allá de lo que podamos aguantar <span class="ref">(1 Co 10:13)</span>.</p>
+      <p><span class="tag t-apply">APLICAR</span> Si alguno está pasando por ansiedad, problemas familiares, presión en la escuela o el trabajo, o está sufriendo por la pérdida de alguien querido, recuerde: Jehová no es quien causa ese dolor. Él comprende lo que estamos viviendo y puede darnos las fuerzas para seguir adelante.</p>
+      <div class="closing-summary">
+        <p><strong>Resumen conectado:</strong> Jehová ha permitido que pase tiempo para que quede demostrado que Satanás mintió y que los seres humanos no pueden gobernarse con éxito sin él. Además, su paciencia ha permitido que muchas personas —incluidos nosotros— tengamos la oportunidad de conocerlo, arrepentirnos y recibir su ayuda mientras aguantamos.</p>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>PUENTE A SECCIÓN 4</strong><br>0:20<br><br>
+      Involucrar al auditorio en el asunto.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">PUENTE</span> Hasta aquí hemos visto cómo gobierna Jehová, quién lo cuestionó y por qué ha permitido que pase tiempo. Pero este asunto también nos incluye a nosotros. Satanás ha cuestionado si los seres humanos apoyaremos a Jehová por amor, incluso cuando hacerlo nos cueste. Así que veamos el cuarto punto: <strong>¿cómo demostramos que queremos que Dios nos gobierne?</strong></p>
+    </td>
+  </tr>
+</table>
+
+<!-- SECCIÓN 4 -->
+<table>
+  <tr>
+    <td colspan="2" class="banner">4. DEMUESTRE QUE QUIERE QUE DIOS GOBIERNE <span class="banner-time">⏱️ 12 min</span></td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>LECTURA PRINCIPAL</strong><br>
+      📖 Job 2:4<br>1:30<br><br>
+      <em>Idea principal:</em> Satanás cuestiona la lealtad de todos los seres humanos. Leer con pausa y dejar que el auditorio piense en la afirmación.
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Para empezar, veamos algo que Satanás afirmó y que no se refería únicamente a Job. Abramos la Biblia en <strong>Job 2:4</strong> y fijémonos en a quién incluye su acusación.</p>
+      <p><span class="tag t-read">LEER</span> <em>[Leer Job 2:4: “Piel por piel. El hombre dará todo lo que tiene por salvar su vida”.]</em></p>
+      <p><span class="tag t-talk">EXPLICAR</span> ¿Notó que Satanás dijo “el hombre”, no solo Job? En realidad, estaba insinuando que nadie sirve a Jehová por amor; que, si obedecerle llega a costarnos algo, tarde o temprano lo abandonaremos. La Biblia lo identifica como el acusador <span class="ref">(Ap 12:10)</span>, y esa acusación sigue poniendo a prueba nuestra lealtad.</p>
+      <p>Por eso, no demostramos que apoyamos el gobierno de Jehová únicamente cuando aguantamos una prueba grande. También lo demostramos con las decisiones y la conducta de cada día. Jehová no quiere que le sirvamos por obligación o por miedo; quiere que lo hagamos porque <mark class="kw">lo amamos y confiamos en su manera de gobernar</mark>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>IMAGEN 1 · MADRE E HIJA</strong><br>2:15<br><br>
+      <span class="ref">Ef 5:1, 2</span><br><br>
+      <strong>Primera manera:</strong> usar bien la autoridad.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> ¿Cómo podemos demostrar ese amor y esa confianza? Primero, cuando tenemos cierta autoridad sobre otras personas.</p>
+      <p><span class="tag t-talk">HABLAR</span> Efesios nos anima a imitar a Dios como hijos amados y a seguir el camino del amor <span class="ref">(Ef 5:1, 2)</span>. Así que, si tenemos autoridad, queremos ejercerla como lo hace Jehová: con amor, paciencia y consideración.</p>
+      <p><span class="tag t-img">IMAGEN 1</span> <strong>Fijémonos en esta escena:</strong> una madre está sentada junto a su hija en el sofá. La niña no parece contenta, pero la madre no le grita desde lejos ni la avergüenza. Se acerca, la escucha y le habla con cariño. No está renunciando a su responsabilidad de educarla; está cumpliéndola de una manera que refleja amor. <em>[Quitar imagen al terminar.]</em></p>
+      <p><span class="tag t-apply">APLICAR</span> Padres, esposos, ancianos y todos los que tenemos alguna responsabilidad: preguntémonos si quienes están bajo nuestro cuidado se sienten escuchados y respetados. ¿Usamos la autoridad para ayudar y guiar, o para imponer nuestra voluntad? Cuando imitamos a Jehová, hacemos que el hogar y la congregación sean lugares donde los demás se sienten seguros.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>IMAGEN 2 · FAMILIA ESTUDIANDO</strong><br>2:30<br><br>
+      <span class="ref">Ef 5:22, 23; 6:1-3; Heb 13:17; Hech 5:29</span><br><br>
+      <strong>Segunda manera:</strong> ser sumisos a la autoridad.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> Ahora bien, no todos tenemos autoridad sobre otras personas, pero todos estamos bajo alguna forma de autoridad. ¿Cómo demostramos ahí que apoyamos a Jehová?</p>
+      <p><span class="tag t-img">IMAGEN 2</span> <strong>Observemos esta familia:</strong> están reunidos estudiando. El padre dirige con calma, y los demás escuchan y participan. Cada uno contribuye a que haya paz: quien tiene una responsabilidad la cumple con cariño, y los demás <mark class="kw">cooperan de buena gana</mark>. <em>[Quitar imagen.]</em></p>
+      <p><span class="tag t-talk">HABLAR</span> La Biblia explica que el esposo tiene la responsabilidad de ejercer la jefatura con amor, que la esposa debe respetarla y que los hijos deben obedecer a sus padres <span class="ref">(Ef 5:22, 23; 6:1-3)</span>. En la congregación, también cooperamos con los ancianos, que se esfuerzan por cuidar de nosotros <span class="ref">(Heb 13:17)</span>.</p>
+      <p>Es posible que a veces no entendamos del todo una decisión o que no sea exactamente lo que nosotros habríamos elegido. En esos momentos, una actitud humilde y cooperadora contribuye a la paz y demuestra confianza en el orden que Jehová ha establecido. Por supuesto, si una autoridad humana nos pidiera hacer algo que desagrada a Dios, nuestra obediencia principal siempre será a Jehová <span class="ref">(Hech 5:29)</span>.</p>
+      <p><span class="tag t-apply">APLICAR</span> Jóvenes, cuando obedecen a sus padres, y todos nosotros cuando cooperamos con la congregación, no estamos perdiendo libertad. Estamos demostrando que confiamos en la manera de gobernar de Jehová. Y esa cooperación beneficia a toda la familia y a la congregación.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>IMAGEN 3 · JOVEN ELIGIENDO ROPA</strong><br>2:30<br><br>
+      📖 1 Co 10:31<br>
+      <span class="ref">1 Tim 2:9, 10</span><br><br>
+      <strong>Tercera manera:</strong> decidir según la forma de pensar de Jehová.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> Hay otra situación en la que demostramos quién nos gobierna: cuando nadie nos está diciendo qué hacer y tenemos que tomar una decisión personal. Leamos <strong>1 Corintios 10:31</strong>.</p>
+      <p><span class="tag t-read">LEER</span> <em>[Leer 1 Corintios 10:31 y dar un momento para pensar en la expresión “cualquier otra cosa”.]</em></p>
+      <p><span class="tag t-img">IMAGEN 3</span> <strong>Esta imagen nos ayuda:</strong> vemos a una joven que está eligiendo una prenda de ropa. ¿Hay una lista bíblica que diga exactamente qué prenda debe comprar? No. Pero sí hay principios que la ayudan a decidir. <em>[Quitar imagen.]</em></p>
+      <p><span class="tag t-talk">EXPLICAR</span> Jehová quiere que nuestra ropa sea decente y apropiada para quienes afirman tener devoción a Dios <span class="ref">(1 Tim 2:9, 10)</span>. También nos enseña a pensar en cómo nuestras decisiones pueden afectar a los demás. Así que no se trata solo de preguntarnos si algo está permitido, sino de pensar en lo que honra a Jehová.</p>
+      <p><span class="tag t-apply">APLICAR</span> Y esto no se limita a la ropa. Incluye la música que escuchamos, lo que vemos en internet, nuestras amistades, el entretenimiento, los estudios y el trabajo. Antes de decidir, podemos preguntarnos: <mark class="kw">“¿Qué piensa Jehová de esto? ¿Le dará gloria? ¿Qué efecto tendrá en mí y en los demás?”</mark> Así dejamos que Jehová nos guíe incluso en asuntos personales.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>HABLAR BIEN DE JEHOVÁ</strong><br>
+      <span class="ref">Is 63:7</span><br>1:15<br><br>
+      <strong>Cuarta manera:</strong> ayudar a otros a conocer sus cualidades.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">TRANSICIÓN</span> Hay una cuarta manera de apoyar el gobierno de Jehová que todos podemos poner en práctica: ayudar a otros a conocer cómo es él en realidad.</p>
+      <p><span class="tag t-talk">HABLAR</span> Isaías habló de recordar y contar los actos de amor leal de Jehová <span class="ref">(Is 63:7)</span>. Cuando hablamos de él, no queremos destacar únicamente sus normas. También queremos ayudar a las personas a conocer las cualidades que hay detrás de ellas: su amor, justicia, paciencia y misericordia. Así comprenderán que sus normas no son una carga, sino una expresión de su interés por nosotros.</p>
+      <p><span class="tag t-apply">APLICAR</span> Podemos hacerlo en una conversación con un compañero de trabajo, al hablar con un familiar o al ayudar a alguien que está empezando a estudiar la Biblia. En vez de limitarnos a decir lo que Jehová pide, expliquemos también por qué podemos confiar en él y cuánto nos beneficia su manera de actuar.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>CIERRE Y RESUMEN</strong><br>
+      <span class="ref">Pr 27:11</span><br><br>
+      <strong>Motivar desde el corazón.</strong>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Y hay algo que hace muy valioso todo este esfuerzo. Leamos las palabras de <strong>Proverbios 27:11</strong>.</p>
+      <p><span class="tag t-read">LEER</span> <em>[Leer Proverbios 27:11 con calidez.]</em></p>
+      <p>¡Qué pensamiento tan bonito! Podemos <mark class="kw">alegrar el corazón de Jehová</mark>. Cada vez que un joven resiste una presión para hacer algo malo, que un padre corrige con paciencia, que un matrimonio se trata con cariño o que un hermano coopera de buena gana, está demostrando que Satanás es un mentiroso y que sí es posible servir a Jehová por amor.</p>
+      <div class="closing-summary">
+        <p><strong>Resumen conectado:</strong> ¿Cómo demostramos que queremos que Dios gobierne? Usando bien cualquier autoridad que tengamos, cooperando con quienes tienen responsabilidades, tomando decisiones según la manera de pensar de Jehová y ayudando a otros a conocer sus hermosas cualidades. De esas formas demostramos que lo amamos y podemos alegrar su corazón.</p>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>PUENTE A SECCIÓN 5</strong><br>0:15<br><br>
+      Conectar la fidelidad con las bendiciones futuras.
+    </td>
+    <td class="script">
+      <p><span class="tag t-bridge">PUENTE</span> Jehová no olvidará a quienes apoyan su gobierno. Al contrario, tiene preparadas bendiciones maravillosas para ellos. Veamos qué hará por quienes eligen que él los gobierne.</p>
+    </td>
+  </tr>
+</table>
+
+<!-- SECCIÓN 5 -->
+<table>
+  <tr>
+    <td colspan="2" class="banner">5. JEHOVÁ BENDECIRÁ A QUIENES APOYEN SU GOBIERNO <span class="banner-time">⏱️ 5 min (incluye conclusión)</span></td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>EL FIN DEL GOBIERNO DE SATANÁS</strong><br>
+      <span class="ref">Da 2:44; Jn 12:31; Ap 20:1-3</span><br><br>
+      <strong>JESÚS DESHARÁ LAS OBRAS DEL DIABLO</strong><br>
+      <span class="ref">1 Jn 3:8</span><br><br>
+      <strong>UN FUTURO SIN EL DOLOR DEL PASADO</strong><br>
+      <span class="ref">Is 65:17, 18</span>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> Hemos visto que Jehová tiene el derecho de gobernar, que Satanás cuestionó su manera de hacerlo y que todos podemos demostrar de qué lado estamos. Pero ¿qué les espera a quienes siguen apoyando el gobierno de Jehová?</p>
+      <p>La Biblia nos da una respuesta muy animadora: <mark class="kw">el gobierno de Satanás no durará para siempre</mark>.</p>
+      <p>Jehová ha prometido establecer un Reino que acabará con todos los gobiernos humanos y permanecerá para siempre <span class="ref">(Da 2:44)</span>. Además, el gobernante de este mundo será echado fuera y Satanás será puesto fuera de acción <span class="ref">(Jn 12:31; Ap 20:1-3)</span>.</p>
+      <p>¿Y quién llevará a cabo esa obra? Jesucristo. La Biblia dice que el Hijo de Dios fue manifestado para <mark class="kw">deshacer las obras del Diablo</mark> <span class="ref">(1 Jn 3:8)</span>. ¡Qué alivio será vivir cuando ya no existan las consecuencias de aquella rebelión!</p>
+      <p>Jehová también promete que creará unos nuevos cielos y una nueva tierra. Las cosas dolorosas del pasado «no serán recordadas ni vendrán al corazón» <span class="ref">(Is 65:17, 18)</span>. No tendremos que vivir atrapados en los recuerdos tristes ni sufrir por las injusticias de este mundo.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="gps">
+      <strong>CONCLUSIÓN</strong><br>1:30 – 2:00<br><br>
+      <em>Retomar la pregunta de la introducción. Concluir con convicción, calidez y sencillez.</em><br><br>
+      <span class="ref">1 Cr 29:10-13</span>
+    </td>
+    <td class="script">
+      <p><span class="tag t-talk">HABLAR</span> ¿Recuerda la pregunta con la que comenzamos? Pensamos en todo lo que hacemos desde que nos levantamos y nos preguntamos: <strong>«Si todos necesitamos dirección, ¿quién debería dirigir nuestra vida?»</strong></p>
+      <p>Ahora tenemos una respuesta clara.</p>
+      <p>Jehová tiene todo el derecho de gobernarnos porque es nuestro Creador. Y hemos visto que su autoridad siempre se ejerce con amor; se interesa por cada uno de nosotros y desea nuestro bien.</p>
+      <p>También aprendimos que Satanás cuestionó su gobierno, pero la historia ha demostrado que los seres humanos no podemos dirigir nuestros pasos con éxito sin la guía de Dios.</p>
+      <p>Y, sobre todo, vimos que cada uno de nosotros puede demostrar que apoya a Jehová: usando bien la autoridad, cooperando con quienes tienen responsabilidades, tomando decisiones que le den gloria y ayudando a otros a conocer sus cualidades.</p>
+      <p>Por eso, cuando pensemos en el futuro que Jehová promete, no lo veamos como algo lejano. Cada día tenemos la oportunidad de demostrar que confiamos en él y que queremos que nos gobierne.</p>
+      <p>El rey David reconoció que la grandeza, el poder y la gloria pertenecen a Jehová, y que suyo es el Reino <span class="ref">(1 Cr 29:10-13)</span>. Nosotros también queremos reconocerlo, no solo con palabras, sino con nuestra manera de vivir.</p>
+      <p>Así que, mañana cuando nos levantemos, y cada día después de ese, recordemos la pregunta: <strong>¿quién queremos que dirija nuestra vida?</strong></p>
+      <p><strong class="blue">Que nuestra respuesta se vea en todo lo que hacemos: ¡queremos que Jehová nos gobierne, hoy y para siempre!</strong></p>
+    </td>
+  </tr>
+</table>
+<!-- ======== FIN DEL DISCURSO #75 ======== -->
+`
+};
+
+/* =========================================================
+   4. PLANTILLA PARA NUEVOS DISCURSOS
+   ---------------------------------------------------------
+   Copia este bloque, pégalo dentro del objeto `speeches`
+   y cambia el número y el contenido.
+   ========================================================= */
+/*
+"NUMERO": `
+  <div class="top-header" ...> ... </div>
+  <table>
+    <tr><td colspan="2" class="banner">TÍTULO DE SECCIÓN</td></tr>
+    <tr>
+      <td class="gps">... indicaciones ...</td>
+      <td class="script">... contenido ...</td>
+    </tr>
+  </table>
+`
+*/
+
+/* =========================================================
+   5. LÓGICA DE LA APLICACIÓN
+   ========================================================= */
+const loginScreen = document.getElementById("loginScreen");
+const catalogScreen = document.getElementById("catalogScreen");
+const speechScreen = document.getElementById("speechScreen");
+
+const passwordInput = document.getElementById("passwordInput");
+const loginBtn = document.getElementById("loginBtn");
+const loginError = document.getElementById("loginError");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const searchInput = document.getElementById("searchInput");
+const catalogList = document.getElementById("catalogList");
+const countLabel = document.getElementById("countLabel");
+
+const backBtn = document.getElementById("backBtn");
+const printBtn = document.getElementById("printBtn");
+const speechTitle = document.getElementById("speechTitle");
+const speechContent = document.getElementById("speechContent");
+
+let currentSpeechNumber = null;
+
+/* ---------- 5.1 Login ---------- */
+function showLogin() {
+  loginScreen.style.display = "flex";
+  catalogScreen.style.display = "none";
+  speechScreen.style.display = "none";
+}
+
+function showCatalog() {
+  loginScreen.style.display = "none";
+  catalogScreen.style.display = "block";
+  speechScreen.style.display = "none";
+  renderCatalog("");
+  searchInput.value = "";
+}
+
+function tryLogin() {
+  const value = passwordInput.value.trim();
+  if (value === CONFIG.password) {
+    sessionStorage.setItem(CONFIG.storageKey, "ok");
+    showCatalog();
+  } else {
+    loginError.style.display = "block";
+    passwordInput.focus();
+  }
+}
+
+loginBtn.addEventListener("click", tryLogin);
+passwordInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") tryLogin();
+});
+
+logoutBtn.addEventListener("click", () => {
+  sessionStorage.removeItem(CONFIG.storageKey);
+  passwordInput.value = "";
+  loginError.style.display = "none";
+  showLogin();
+});
+
+/* ---------- 5.2 Catálogo ---------- */
+function renderCatalog(filter) {
+  const normalized = filter.toLowerCase().trim();
+  const items = titles
+    .map((title, index) => ({ title, number: index + 1 }))
+    .filter(({ title, number }) => {
+      if (!normalized) return true;
+      const label = `#${number} ${title}`.toLowerCase();
+      return label.includes(normalized);
+    });
+
+  countLabel.textContent = `${items.length} discurso(s) encontrado(s)`;
+
+  if (items.length === 0) {
+    catalogList.innerHTML =
+      '<div class="empty-state">No se encontraron discursos con esa búsqueda.</div>';
+    return;
+  }
+
+  catalogList.innerHTML = items
+    .map(({ title, number }) => `
+      <button class="speech-item" data-number="${number}" type="button">
+        <span class="num">#${number}</span>
+        <span class="speech-title">${escapeHtml(title)}</span>
+      </button>
+    `)
+    .join("");
+
+  catalogList.querySelectorAll(".speech-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const number = btn.dataset.number;
+      openSpeech(number);
+    });
+  });
+}
+
+function escapeHtml(text) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+searchInput.addEventListener("input", (e) => {
+  renderCatalog(e.target.value);
+});
+
+/* ---------- 5.3 Abrir discurso ---------- */
+function openSpeech(number) {
+  currentSpeechNumber = number;
+  const title = titles[Number(number) - 1] || "Discurso sin título";
+  speechTitle.textContent = `#${number} · ${title}`;
+
+  const content = speeches[String(number)];
+
+  if (content) {
+    speechContent.innerHTML = content;
+  } else {
+    speechContent.innerHTML = `
+      <div class="placeholder-note">
+        <strong>Este discurso aún no tiene contenido cargado.</strong><br><br>
+        Para añadirlo, copia la plantilla que está comentada dentro del
+        objeto <code>speeches</code> del archivo HTML y pega el desarrollo
+        completo del discurso #${number}.
+      </div>
+    `;
+  }
+
+  catalogScreen.style.display = "none";
+  speechScreen.style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+backBtn.addEventListener("click", () => {
+  speechScreen.style.display = "none";
+  catalogScreen.style.display = "block";
+  renderCatalog(searchInput.value);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+printBtn.addEventListener("click", () => {
+  window.print();
+});
+
+/* ---------- 5.4 Sesión persistente ---------- */
+if (sessionStorage.getItem(CONFIG.storageKey) === "ok") {
+  showCatalog();
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>
